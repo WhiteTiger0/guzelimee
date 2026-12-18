@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sana Bir Çiçek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;1,500;1,600&family=Great+Vibes&family=Dancing+Script:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#000;
+    color:#fff;
+    font-family:'Cormorant Garamond',Georgia,serif;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  canvas#c{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+    cursor:pointer;
+  }
+  /* Tek seferlik giriş ekranı */
+  #intro{
+    position:fixed;
+    inset:0;
+    z-index:10;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    background:radial-gradient(circle at 50% 48%,#12060a 0%,#030102 58%,#000 100%);
+    text-align:center;
+    cursor:pointer;
+    padding:24px;
+    transition:opacity 1.15s cubic-bezier(.22,.61,.36,1),transform 1.15s cubic-bezier(.22,.61,.36,1);
+  }
+  #intro.gone{
+    opacity:0;
+    transform:scale(1.04);
+    pointer-events:none;
+  }
+  #intro h1{
+    margin:0;
+    font:400 clamp(1.9rem,8vw,4rem)/1.28 'Cinzel',serif;
+    letter-spacing:.26em;
+    padding-left:.26em;
+    color:#ffe4eb;
+    text-shadow:0 0 36px rgba(255,77,115,.55),0 0 80px rgba(255,77,115,.22);
+  }
+  #intro .cta{
+    margin:2.6rem 0 0;
+    font:600 .95rem 'Cinzel',serif;
+    letter-spacing:.6em;
+    padding-left:.6em;
+    color:#ff8ea8;
+    animation:pulse 1.9s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:.38;transform:scale(1)}
+    50%{opacity:1;transform:scale(1.07)}
+  }
+
+  /* Köşedeki zarif söz alanı */
+  #poem{
+    position:fixed;
+    z-index:3;
+    left:max(20px,4vw);
+    right:78px;
+    max-width:560px;
+    bottom:calc(max(24px,4.5vh) + env(safe-area-inset-bottom,0px));
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .85s ease,transform .85s cubic-bezier(.22,.61,.36,1);
+    pointer-events:none;
+  }
+  #poem.show{
+    opacity:1;
+    transform:translateY(0);
+  }
+  #poem .flower-name{
+    display:inline-block;
+    margin-bottom:.38rem;
+    font:italic 600 clamp(.98rem,2.6vw,1.15rem) 'Cormorant Garamond',serif;
+    letter-spacing:.22em;
+    color:var(--accent,#ff9bb2);
+    text-shadow:0 0 18px rgba(0,0,0,.95);
+    opacity:.92;
+  }
+  #poem .verse{
+    margin:0;
+    white-space:pre-line;
+    font:400 clamp(1.48rem,4.9vw,2.35rem)/1.36 'Great Vibes','Dancing Script',cursive;
+    color:#fff5f7;
+    text-shadow:0 2px 18px rgba(0,0,0,.92),0 0 26px var(--glow,rgba(255,90,130,.45));
+  }
+
+  /* Üstte geçici dokunma ipucu */
+  #hint{
+    position:fixed;
+    z-index:3;
+    top:calc(18px + env(safe-area-inset-top,0px));
+    left:0;
+    right:0;
+    text-align:center;
+    font:italic 500 .98rem 'Cormorant Garamond',serif;
+    letter-spacing:.18em;
+    color:rgba(255,255,255,.52);
+    opacity:0;
+    transition:opacity 1.1s ease;
+    pointer-events:none;
+  }
+  #hint.show{opacity:1}
+
+  /* Sağ üst TUANA güneş yazısı (sadece ayçiçeğinde görünür) */
+  #tuana{
+    position:fixed;
+    z-index:4;
+    top:calc(max(24px,4.2vh) + env(safe-area-inset-top,0px));
+    right:max(24px,4.2vw);
+    pointer-events:none;
+    opacity:0;
+    transform:translateY(-8px) scale(.96);
+    transition:opacity 1.1s ease,transform 1.1s ease;
+    text-align:right;
+  }
+  #tuana.show{opacity:1;transform:translateY(0) scale(1)}
+  #tuana .sun-halo{
+    position:absolute;
+    right:-22px;
+    top:-26px;
+    width:150px;
+    height:150px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(255,216,108,.42) 0%,rgba(255,186,62,.16) 42%,transparent 72%);
+    filter:blur(8px);
+    animation:sunPulse 4.2s ease-in-out infinite;
+    z-index:-1;
+  }
+  #tuana .name{
+    display:block;
+    font:600 clamp(1.35rem,3.6vw,2rem)/1 'Cormorant Garamond',serif;
+    letter-spacing:.26em;
+    color:#ffe8a3;
+    text-shadow:0 0 18px rgba(255,205,85,.72),0 0 42px rgba(255,175,55,.42);
+  }
+  @keyframes sunPulse{
+    0%,100%{transform:scale(.95);opacity:.82}
+    50%{transform:scale(1.08);opacity:1}
+  }
+
+  /* Sağ alt geçiş düğmesi ve sayaç */
+  #nextWrap{
+    position:fixed;
+    z-index:5;
+    right:max(18px,3vw);
+    bottom:calc(max(24px,4.5vh) + env(safe-area-inset-bottom,0px));
+    display:none;
+    align-items:center;
+    gap:10px;
+  }
+  #nextWrap.on{display:flex}
+  #counter{
+    font:500 .88rem/1 'Cormorant Garamond',serif;
+    letter-spacing:.14em;
+    color:rgba(255,236,242,.62);
+    user-select:none;
+  }
+  .nav-btn{
+    appearance:none;
+    border:1px solid rgba(255,220,232,.34);
+    background:rgba(12,12,16,.62);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    color:#ffe4ec;
+    font:600 .96rem/1 'Cormorant Garamond',serif;
+    letter-spacing:.1em;
+    padding:10px 16px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:border-color .25s,background .25s,transform .18s,box-shadow .25s,opacity .2s;
+  }
+  .nav-btn:hover:not(:disabled){
+    border-color:rgba(255,205,220,.82);
+    background:rgba(28,22,30,.72);
+    transform:translateY(-1px);
+    box-shadow:0 6px 20px rgba(255,150,185,.18);
+  }
+  .nav-btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+  .nav-btn:disabled{opacity:.32;cursor:default}
+  .nav-btn:focus-visible{outline:2px solid #ffbfd0;outline-offset:3px}
+
+  #fallback{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:20;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+    text-align:center;
+    background:#000;
+    color:#f5d5de;
+    font:500 1.1rem/1.6 'Cormorant Garamond',serif;
+  }
+
+  @media (min-width:960px){
+    #poem{max-width:44vw;bottom:max(36px,5.5vh)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #intro .cta{animation:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Etkileşimli 3B çiçek buketleri"></canvas>
+<div id="hint">incelemek için sürükle</div>
+<div id="tuana" aria-hidden="true">
+  <span class="sun-halo"></span>
+  <span class="name">TUANA</span>
+</div>
+<div id="poem" aria-live="polite">
+  <span class="flower-name" id="pn"></span>
+  <p class="verse" id="pt"></p>
+</div>
+<div id="nextWrap">
+  <button id="prevBtn" class="nav-btn" type="button" aria-label="Önceki çiçeğe dön">← Geri</button>
+  <span id="counter">1 / 20</span>
+  <button id="nextBtn" class="nav-btn" type="button" aria-label="Sonraki çiçeğe geç">İleri →</button>
+</div>
+<!-- Müzik eklemek için kendi MP3 dosyanı bu index.html ile aynı GitHub klasörüne "muzik.mp3" adıyla yükle -->
+<audio id="bgMusic" src="muzik.mp3" loop preload="auto"></audio>
+<div id="intro" role="button" tabindex="0" aria-label="Siteyi başlat">
+  <h1>SELAM<br>GÜZELİM</h1>
+  <p class="cta">TIKLA</p>
+</div>
+<div id="fallback">Tarayıcın 3B WebGL grafiklerini desteklemiyor. Güncel bir tarayıcıyla tekrar açabilirsin.</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===== 10 Çiçek ve 20 Uyumlu Aşk Sözü ===== */
+  const FLOWERS = [
+    {
+      id: 'rose',
+      name: 'Gül',
+      accent: '#ff8da6',
+      glow: 'rgba(255,58,100,.52)',
+      hue: 350,
+      poems: [
+        'Binlerce damla düştü cennet bahçesine,\nilk damla hâlâ yüreğimde. — YK'
+      ]
+    },
+    {
+      id: 'sunflower',
+      name: 'Ayçiçeği',
+      accent: '#ffd366',
+      glow: 'rgba(255,180,30,.48)',
+      hue: 42,
+      poems: [
+        'Ne kadar karanlık olursa olsun gece,\nyüzüm hep senin doğduğun yere döner.'
+      ]
+    },
+    {
+      id: 'forgetmenot',
+      name: 'Unutmabeni',
+      accent: '#86bcff',
+      glow: 'rgba(95,155,255,.48)',
+      hue: 214,
+      poems: [
+        'Kahverengi gözlerinde kaybolmak kadar derin;\nunutmak ne kelime, aklımın her köşesi sensin.'
+      ]
+    },
+    {
+      id: 'orchid',
+      name: 'Orkide',
+      accent: '#df78c8',
+      glow: 'rgba(195,70,175,.48)',
+      hue: 312,
+      poems: [
+        'Nadir ve zamansız bir orkide gibisin;\nkalbimde sadece senin için açan bir güzellik.'
+      ]
+    },
+    {
+      id: 'iris',
+      name: 'Mavi Süsen',
+      accent: '#8da8ff',
+      glow: 'rgba(92,122,255,.52)',
+      hue: 232,
+      poems: [
+        'Süsen gibi asil, derin ve sarsılmaz bir umut gibi;\nvarlığın karanlık gecelerime en güzel mavi oldu.'
+      ]
+    },
+    {
+      id: 'lily',
+      name: 'Kırmızı Zambak',
+      accent: '#ff85b3',
+      glow: 'rgba(255,48,125,.52)',
+      hue: 338,
+      poems: [
+        'Kalbimdeki en ince tel sensin;\nne zaman adını ansam şarkıya döner içim.'
+      ]
+    },
+    {
+      id: 'pinklotus',
+      name: 'Pembe Lotus',
+      accent: '#ffa8cf',
+      glow: 'rgba(255,115,175,.48)',
+      hue: 332,
+      poems: [
+        'Çamurun içinden bile saf doğar lotus;\nbenim en temiz yanım sana dokununca açtı.'
+      ]
+    },
+    {
+      id: 'daisy',
+      name: 'Papatya',
+      accent: '#fff0a8',
+      glow: 'rgba(255,220,120,.42)',
+      hue: 48,
+      poems: [
+        'Seviyor, sevmiyor diye sormadım hiç;\nçünkü her yaprağın cevabı en başından sendin.'
+      ]
+    },
+    {
+      id: 'lotus',
+      name: 'Nilüfer',
+      accent: '#9cbcff',
+      glow: 'rgba(105,145,255,.52)',
+      hue: 228,
+      poems: [
+        'En bulanık sularda bile berrak kaldın;\nkalbimin en derininde sessizce açtın.'
+      ]
+    },
+    {
+      id: 'peony',
+      name: 'Şakayık',
+      accent: '#ffb5cb',
+      glow: 'rgba(255,140,180,.50)',
+      hue: 336,
+      poems: [
+        'Kat kat sevgi birikti göğsümde sana dair;\nher dokunuşta yeni bir güzellik açıyor.'
+      ]
+    },
+    {
+      id: 'sakura',
+      name: 'Kiraz Çiçeği',
+      accent: '#ffb8d1',
+      glow: 'rgba(255,145,190,.48)',
+      hue: 340,
+      poems: [
+        'Rüzgâra karışan bir kiraz çiçeği gibi kısa sanma;\nsen kalbime düştüğün an bahar hiç bitmedi.'
+      ]
+    },
+    {
+      id: 'camellia',
+      name: 'Beyaz Kamelya',
+      accent: '#f4eef2',
+      glow: 'rgba(235,215,225,.42)',
+      hue: 340,
+      poems: [
+        'Kusursuz bir dinginlik var gülüşünde;\nbeyaz bir kamelya kadar duru, kadar kıymetli.'
+      ]
+    },
+    {
+      id: 'hibiscus',
+      name: 'Turuncu Hibiskus',
+      accent: '#ff9666',
+      glow: 'rgba(255,105,55,.48)',
+      hue: 18,
+      poems: [
+        'En soğuk günlere bile yaz sıcağı taşıdın;\nseninle konuşmak gün batımına yetişmek gibi.'
+      ]
+    },
+    {
+      id: 'snowdrop',
+      name: 'Kardelen',
+      accent: '#d8f0e4',
+      glow: 'rgba(170,225,200,.42)',
+      hue: 148,
+      poems: [
+        'En zor zamanda bile umudu yeşerttin;\nkarın altından gülümseyen bir kardelen gibisin.'
+      ]
+    },
+    {
+      id: 'magnolia',
+      name: 'Manolya',
+      accent: '#f2cde0',
+      glow: 'rgba(225,155,195,.46)',
+      hue: 326,
+      poems: [
+        'Asil, sakin ve unutulmaz bir kokun var;\nkalbim en güzel yerini senin için sakladı.'
+      ]
+    },
+    {
+      id: 'jasmine',
+      name: 'Yıldız Yasemin',
+      accent: '#fff4d6',
+      glow: 'rgba(255,232,165,.42)',
+      hue: 44,
+      poems: [
+        'Geceyi en çok yasemin kokusuyla severdim;\ntaki sesin bütün gecelerimi güzelleştirene kadar.'
+      ]
+    },
+    {
+      id: 'poppy',
+      name: 'Gelincik',
+      accent: '#ff6e5e',
+      glow: 'rgba(255,65,50,.50)',
+      hue: 6,
+      poems: [
+        'İncecik yapraklarıyla rüzgâra direnir gelincik;\nbenim aşkım da hem zarif hem vazgeçilmez.'
+      ]
+    },
+    {
+      id: 'dahlia',
+      name: 'Dalya',
+      accent: '#ff8fb8',
+      glow: 'rgba(240,85,150,.50)',
+      hue: 330,
+      poems: [
+        'Ne kadar yakından baksam yeni bir güzellik buluyorum;\nseni tanımak hiç bitmeyen bir şölen gibi.'
+      ]
+    },
+    {
+      id: 'anemone',
+      name: 'Anemon',
+      accent: '#b894ff',
+      glow: 'rgba(155,105,255,.50)',
+      hue: 264,
+      poems: [
+        'Her bekleyişin sonunda sana varmak varsa;\nzamanın bütün uzunluğu gözüme kısa gelir.'
+      ]
+    },
+    {
+      id: 'mimosa',
+      name: 'Mimoza',
+      accent: '#ffe066',
+      glow: 'rgba(255,210,55,.46)',
+      hue: 48,
+      poems: [
+        'Küçük bir gülüşünle bile içime güneş doğuyor;\nkalbimin en neşeli köşesi hep sana ait.'
+      ]
+    }
+  ];
+
+  /* ===== WebGL Kurulumu ===== */
+  const canvas = document.getElementById('c');
+  const gl = canvas.getContext('webgl', {
+    antialias: true,
+    alpha: false,
+    premultipliedAlpha: true,
+    powerPreference: 'high-performance'
+  });
+
+  if (!gl) {
+    document.getElementById('intro').style.display = 'none';
+    document.getElementById('fallback').style.display = 'flex';
+    return;
+  }
+
+  let W = 0, H = 0, DPR = 1, SCALE = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    // Telefon ve masaüstünde buketi merkeze ve yazının üstüne dengeli sığdır
+    SCALE = Math.min(W / 350, H / 515) * (W < 640 ? 0.96 : 0.92);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  /* ===== Shaderlar: 3B Tomurcuktan Açılma + Yumuşak Derinlik + Işık Halesi ===== */
+  const VS = `
+    attribute vec3 aPos;
+    attribute vec3 aSeed;
+    attribute vec3 aCol;
+    attribute vec4 aMeta; // x: delay, y: size, z: kind (0=solid,1=ring,2=glow,3=dust), w: rand
+
+    uniform float uTime;
+    uniform float uGrow;
+    uniform float uOut;
+    uniform float uYaw;
+    uniform float uPitch;
+    uniform float uScale;
+    uniform float uDpr;
+    uniform vec2  uRes;
+    uniform float uOffsetY;
+
+    varying vec3  vCol;
+    varying float vAlpha;
+    varying float vKind;
+
+    void main() {
+      float delay = aMeta.x;
+      float size  = aMeta.y;
+      float kind  = aMeta.z;
+      float sd    = aMeta.w;
+
+      // Açılma eğrisi: yumuşak fakat enerjik "unfurl"
+      float t = clamp((uGrow - delay) * 2.55, 0.0, 1.0);
+      float ease = 1.0 - pow(1.0 - t, 3.0);
+
+      // Kapanma eğrisi: içe doğru çekilip zarifçe sönme
+      float outEase = uOut * uOut * (3.0 - 2.0 * uOut);
+      vec3 base = mix(aSeed, aPos, ease);
+      vec3 p = mix(base, vec3(aSeed.x * 0.35, -172.0 + sd * 30.0, aSeed.z * 0.35), outEase * 0.88);
+
+      // Yükseklik arttıkça hafif rüzgar salınımı
+      float hNorm = clamp((p.y + 170.0) / 310.0, 0.0, 1.0);
+      if (kind > 2.5) {
+        // Sakin süzülen ortam ışıltıları
+        p.y = mod(p.y + 190.0 + uTime * (6.0 + sd * 10.0), 410.0) - 190.0;
+        p.x += sin(uTime * 0.38 + sd * 43.0) * 18.0;
+        p.z += cos(uTime * 0.31 + sd * 29.0) * 14.0;
+      } else if (kind > 0.5 && kind < 1.5) {
+        // Yörünge halkaları yavaşça döner
+        float ra = uTime * 0.14;
+        float rc = cos(ra), rs = sin(ra);
+        p = vec3(p.x * rc + p.z * rs, p.y, -p.x * rs + p.z * rc);
+      } else {
+        float sway = sin(uTime * 0.9 + p.y * 0.024 + p.x * 0.015) * 3.2 * hNorm * hNorm;
+        float bob  = cos(uTime * 0.65 + p.x * 0.02 + p.z * 0.02) * 1.9 * hNorm * hNorm;
+        p.x += sway;
+        p.z += bob;
+      }
+
+      // Kullanıcı dokunarak döndürürse yumuşak yaw/pitch
+      float yaw = (kind > 0.5 && kind < 1.5) ? -uYaw * 0.35 : uYaw;
+      float cy = cos(yaw), sy = sin(yaw);
+      p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+
+      float cp = cos(uPitch), sp = sin(uPitch);
+      p = vec3(p.x, p.y * cp - p.z * sp, p.y * sp + p.z * cp);
+
+      float persp = 680.0 / (680.0 - p.z);
+      float sx = (p.x * persp * uScale) / (uRes.x * 0.5);
+      float syPos = ((p.y + uOffsetY) * persp * uScale) / (uRes.y * 0.5);
+
+      gl_Position = vec4(sx, syPos, -p.z / 760.0, 1.0);
+      gl_PointSize = max(1.0, size * persp * uScale * uDpr);
+
+      // Derinliğe göre hafif ışık-gölge
+      float depthShade = 0.65 + 0.38 * clamp((p.z + 115.0) / 230.0, 0.0, 1.0);
+      float twinkle = (kind > 1.5) ? (0.78 + 0.22 * sin(uTime * 2.2 + sd * 62.0)) : 1.0;
+
+      vCol = aCol * (kind > 0.5 ? 1.0 : depthShade);
+      float baseAlpha = (kind > 2.5) ? 0.40 : (kind > 1.5 ? 0.23 : (kind > 0.5 ? 0.24 : 0.96));
+      vAlpha = clamp(t * 2.2, 0.0, 1.0) * (1.0 - outEase) * baseAlpha * twinkle;
+      vKind = kind;
+    }
+  `;
+
+  const FS = `
+    precision mediump float;
+    varying vec3  vCol;
+    varying float vAlpha;
+    varying float vKind;
+
+    void main() {
+      vec2 q = gl_PointCoord - 0.5;
+      float r = dot(q, q);
+      if (r > 0.25) discard;
+
+      if (vKind > 1.5 && vKind < 2.5) {
+        // Yumuşak çiçek parıltısı (bloom halo)
+        float g = exp(-r * 17.5) * vAlpha;
+        gl_FragColor = vec4(vCol * g, g * 0.55);
+        return;
+      }
+      if (vKind > 2.5) {
+        // Havadaki ince ışık zerresi
+        float g = exp(-r * 20.0) * vAlpha;
+        gl_FragColor = vec4(vCol * g, g);
+        return;
+      }
+      if (vKind > 0.5 && vKind < 1.5) {
+        float g = (1.0 - smoothstep(0.02, 0.25, r)) * vAlpha;
+        gl_FragColor = vec4(vCol * g, g);
+        return;
+      }
+      // Ana çiçek noktaları: net çekirdek + çok hafif yumuşak kenar
+      float edge = 1.0 - smoothstep(0.11, 0.25, r);
+      float core = 1.0 - r * 0.85;
+      float a = vAlpha * edge;
+      gl_FragColor = vec4(vCol * core * a, a);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+  ['aPos', 'aSeed', 'aCol', 'aMeta'].forEach((n, i) => gl.bindAttribLocation(prog, i, n));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const U = {};
+  ['uTime', 'uGrow', 'uOut', 'uYaw', 'uPitch', 'uScale', 'uDpr', 'uRes', 'uOffsetY'].forEach(n => {
+    U[n] = gl.getUniformLocation(prog, n);
+  });
+
+  /* ===== Matematik Yardımcıları ===== */
+  const R = Math.random;
+  const TAU = Math.PI * 2;
+  const GOLDEN = 2.3999632297;
+  const rand = (a, b) => a + R() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function hsl(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = clamp(s, 0, 100) / 100;
+    l = clamp(l, 0, 100) / 100;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => {
+      const k = (n + h / 30) % 12;
+      return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)];
+  }
+
+  const norm = v => {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+  function makeFrame(ez, spin) {
+    const ref = Math.abs(ez[1]) > 0.94 ? [1, 0, 0] : [0, 1, 0];
+    const ex = norm(cross(ref, ez));
+    const ey = cross(ez, ex);
+    const c = Math.cos(spin), s = Math.sin(spin);
+    return [
+      [ex[0] * c + ey[0] * s, ex[1] * c + ey[1] * s, ex[2] * c + ey[2] * s],
+      [ey[0] * c - ex[0] * s, ey[1] * c - ex[1] * s, ey[2] * c - ex[2] * s],
+      ez
+    ];
+  }
+
+  /* ===== Parçacık Yayınlayıcı ===== */
+  let solid = [], glow = [];
+  let SEED = [0, -165, 0];
+
+  function emit(x, y, z, h, s, l, sz, delay, kind = 0, glowChance = 0.055) {
+    const c = hsl(h, s, l);
+    solid.push(x, y, z, SEED[0], SEED[1], SEED[2], c[0], c[1], c[2], delay, sz, kind, R());
+    if (kind === 0 && R() < glowChance) {
+      glow.push(
+        x, y, z,
+        SEED[0], SEED[1], SEED[2],
+        Math.min(1, c[0] * 1.12),
+        Math.min(1, c[1] * 1.12),
+        Math.min(1, c[2] * 1.12),
+        delay,
+        sz * 6.8,
+        2,
+        R()
+      );
+    }
+  }
+
+  // Kıvrımlı 3B taç yaprağı (gül, nilüfer, şakayık için)
+  function curvedPetal(q, o) {
+    const k = Math.abs(o.k) < 0.03 ? 0.03 : o.k;
+    const minR = o.w * 0.16;
+    for (let i = 0; i < o.n; i++) {
+      const u = R();
+      const v = R() * 2 - 1;
+      const th = o.th + k * u;
+      const rho = Math.max(minR, o.rb + o.L * (Math.cos(o.th) - Math.cos(th)) / k);
+      const z = o.L * (Math.sin(th) - Math.sin(o.th)) / k;
+      const shape = Math.pow(Math.max(0, Math.sin(Math.PI * (o.sa + o.sb * u))), o.wp);
+      const taper = 1 - o.tp * u * u * u;
+      const wd = o.w * shape * taper;
+      const ruffle = o.rf ? Math.sin(v * Math.PI * o.rf) * u * u * o.w * 0.13 : 0;
+      const ph = o.a + (v * wd) / rho;
+      const cup = v * v * wd * (o.cup || 0.16);
+      const c = o.col(u, v);
+      const edgeRim = Math.abs(v) > 0.88 || u > 0.92;
+      q(
+        Math.cos(ph) * (rho + ruffle),
+        Math.sin(ph) * (rho + ruffle),
+        z + cup + ruffle * 0.5,
+        c[0], c[1], c[2] + (edgeRim ? 3.8 : 0),
+        c[3] || (edgeRim ? 2.55 : 2.25),
+        o.d + u * 0.24
+      );
+    }
+  }
+
+  /* ===== 10 Yüksek Detaylı 3B Çiçek Modeli ===== */
+  const BUILD_FLOWER = {
+
+    /* 1. GÜL — Tekli, kadife katmanlı, zarif kenar ışıklı başrol gülü */
+    rose(q, Z, d0) {
+      // Sıkı spiral tomurcuk çekirdeği
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        curvedPetal(q, {
+          a: i * GOLDEN,
+          rb: Z * (0.025 + 0.06 * t),
+          th: 0.04 + 0.14 * t,
+          k: -0.95 + 0.38 * t,
+          L: Z * (0.34 + 0.16 * t),
+          w: Z * (0.28 + 0.12 * t),
+          sa: 0.06, sb: 0.90, wp: 0.56, tp: 0.18,
+          rf: 0.6,
+          cup: 0.28,
+          n: 210,
+          d: d0 + t * 0.08,
+          col: (u, v) => {
+            const rim = u > 0.85 ? (u - 0.85) / 0.15 : 0;
+            const h = 348 + t * 4 + rand(-2, 2);
+            const s = 92 - rim * 20;
+            const l = 15 + u * 18 + rim * 10 + rand(-1.5, 1.5);
+            return [h, s, l, rim > 0.4 ? 2.55 : 2.3];
+          }
+        });
+      }
+      // Ana kadife taç yaprakları (30 dolgun katman)
+      const layers = 30;
+      for (let i = 0; i < layers; i++) {
+        const t = i / (layers - 1);
+        curvedPetal(q, {
+          a: i * GOLDEN + 0.65,
+          rb: Z * (0.06 + 0.36 * Math.pow(t, 1.12)),
+          th: 0.16 + 1.16 * t,
+          k: -0.58 + 1.92 * t,
+          L: Z * (0.48 + 0.66 * Math.pow(t, 0.74)),
+          w: Z * (0.40 + 0.48 * Math.pow(t, 0.88)),
+          sa: 0.07, sb: 0.88, wp: 0.50, tp: 0.20,
+          rf: 1.65 * Math.pow(t, 0.85),
+          cup: 0.24,
+          n: 220 + Math.floor(t * 250),
+          d: d0 + 0.06 + t * 0.28,
+          col: (u, v) => {
+            const rim = u > 0.84 ? (u - 0.84) / 0.16 : 0;
+            const fold = Math.abs(v) * 4;
+            const h = 347 + t * 9 + rand(-2.5, 3);
+            const s = 90 - t * 14 - rim * 28;
+            const l = 14 + t * 16 + u * (15 + t * 17) + rim * 14 + fold + rand(-1.5, 2);
+            return [h, s, l, rim > 0.35 ? 2.65 : 2.25];
+          }
+        });
+      }
+      // Çanak yaprakları (koyu zümrüt yeşil taban)
+      for (let s = 0; s < 5; s++) {
+        const a = s * (TAU / 5) + 0.3;
+        for (let i = 0; i < 180; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = Z * (0.14 + u * 0.78);
+          const lat = v * Z * 0.17 * Math.sin(Math.PI * Math.pow(u, 0.8));
+          const zz = -Z * (0.10 + u * 0.26);
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, 118 + rand(-6, 8), 52, 22 + u * 16, 2.2, d0 + 0.04);
+        }
+      }
+    },
+
+    /* 2. AYÇİÇEĞİ — Fibonacci spiral çekirdek + çift kat altın taç yapraklar */
+    sunflower(q, Z, d0) {
+      // Yoğun spiral merkez
+      const seedCount = 2600;
+      for (let i = 0; i < seedCount; i++) {
+        const t = i / seedCount;
+        const a = i * GOLDEN;
+        const r = Math.sqrt(t) * Z * 0.41;
+        const dome = Z * 0.1 * (1 - t * 0.85);
+        const outerRing = t > 0.72;
+        const spark = R() < 0.14;
+        const h = spark ? 44 : (outerRing ? 28 + t * 10 : 20 + t * 8);
+        const s = spark ? 98 : (outerRing ? 85 : 64);
+        const l = spark ? 54 : (outerRing ? 26 + rand(-4, 6) : 11 + t * 14);
+        q(Math.cos(a) * r, Math.sin(a) * r, dome, h, s, l, spark ? 2.4 : 2.15, d0 + t * 0.16);
+      }
+      // 2 katmanlı dolgun yapraklar
+      for (let L = 0; L < 2; L++) {
+        const np = L ? 22 : 24;
+        for (let p = 0; p < np; p++) {
+          const a = (p / np) * TAU + L * 0.13 + rand(-0.025, 0.025);
+          const count = L ? 140 : 190;
+          for (let i = 0; i < count; i++) {
+            const u = R(), v = R() * 2 - 1;
+            const len = Z * (0.68 - L * 0.08);
+            const r = Z * 0.34 + u * len;
+            const hw = Z * 0.115 * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * u)), 0.68) * (1 - Math.pow(u, 4) * 0.82);
+            const lat = v * hw;
+            const zz = -Z * 0.22 * u * u + Z * 0.1 * Math.sin(Math.PI * u) + v * v * Z * 0.045 - L * Z * 0.06;
+            const crease = Math.abs(v) < 0.12 ? -8 : 0;
+            const h = (L ? 32 : 40) + u * 11 + rand(-2, 2);
+            const l = (L ? 39 : 46) + u * 18 + crease + rand(-2, 4);
+            q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, h, 100, l, 2.3, d0 + 0.14 + u * 0.24);
+          }
+        }
+      }
+    },
+
+    /* 3. UNUTMABENİ (Myosotis) — 5 taç yapraklı gök mavisi kümeler, beyaz yaka ve sarı merkez */
+    forgetmenot(q, Z, d0) {
+      const miniCount = 11;
+      for (let m = 0; m < miniCount; m++) {
+        const ring = m === 0 ? 0 : (m <= 5 ? 0.50 : 0.92);
+        const ang = m * GOLDEN + rand(-0.18, 0.18);
+        const cx = Math.cos(ang) * Z * ring;
+        const cy = Math.sin(ang) * Z * ring;
+        const cz = (1 - ring * 0.55) * Z * 0.24 + rand(-6, 6);
+        const sz = Z * (m === 0 ? 0.34 : rand(0.24, 0.31));
+        const tiltX = rand(-0.35, 0.35);
+        const tiltY = rand(-0.35, 0.35);
+        const rot0 = R() * TAU;
+
+        // Küçük gök mavisi 5 taç yaprak
+        for (let p = 0; p < 5; p++) {
+          const pa = rot0 + p * (TAU / 5);
+          for (let i = 0; i < 64; i++) {
+            const u = R(), v = R() * 2 - 1;
+            const r = sz * (0.20 + 0.82 * u);
+            const hw = sz * 0.34 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.58)), 0.62);
+            const lat = v * hw;
+            const lx = Math.cos(pa) * r - Math.sin(pa) * lat;
+            const ly = Math.sin(pa) * r + Math.cos(pa) * lat;
+            const lz = sz * 0.08 * Math.sin(Math.PI * u) + lx * tiltX + ly * tiltY;
+            const isCollar = u < 0.22;
+            const h = isCollar ? 206 : 210 + u * 10 + rand(-4, 4);
+            const s = isCollar ? 26 : 78 + u * 12 - (Math.abs(v) > 0.85 ? 10 : 0);
+            const l = isCollar ? 78 : 50 + (1 - u) * 16 - Math.abs(v) * 6;
+            q(cx + lx, cy + ly, cz + lz, h, s, l, isCollar ? 2.25 : 2.15, d0 + m * 0.025 + u * 0.14);
+          }
+        }
+        // Parlak sarı-altın minik merkez göz
+        for (let i = 0; i < 42; i++) {
+          const a = R() * TAU, rr = Math.sqrt(R()) * sz * 0.18;
+          q(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, cz + sz * 0.07 + R() * 3, 46 + rand(-4, 6), 98, 56 + rand(-4, 10), 2.25, d0 + m * 0.025);
+        }
+      }
+      // Aralarda hafif lila-mavi açılmamış tomurcuklar
+      for (let b = 0; b < 5; b++) {
+        const a = b * (TAU / 5) + 0.4;
+        const bx = Math.cos(a) * Z * 0.68, by = Math.sin(a) * Z * 0.68, bz = Z * 0.10;
+        for (let i = 0; i < 24; i++) {
+          q(bx + rand(-4, 4), by + rand(-4, 4), bz + rand(-4, 4), 224 + rand(-6, 12), 70, 56, 2.2, d0 + 0.12);
+        }
+      }
+    },
+
+    /* 4. ORKİDE (Phalaenopsis) — Tekli, yüksek detaylı kelebek orkide */
+    orchid(q, Z, d0) {
+      const wing = (ang, len, wid, bend, n, colFn) => {
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        for (let i = 0; i < n; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = u * len;
+          const hw = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.64)), 0.70);
+          const lat = v * hw;
+          const zz = bend * Math.sin(Math.PI * u) - v * v * wid * 0.15;
+          const c = colFn(u, v);
+          q(ca * r - sa * lat, sa * r + ca * lat, zz, c[0], c[1], c[2], c[3] || 2.25, d0 + u * 0.24);
+        }
+      };
+      // 2 geniş kelebek yan yaprak (petal) — yumuşak damarlı eflatun-inci geçişli
+      [-0.08, Math.PI + 0.08].forEach(ang => {
+        wing(ang, Z * 1.18, Z * 0.66, Z * 0.17, 1350, (u, v) => {
+          const vein = Math.abs(Math.sin(v * Math.PI * 4.0)) < 0.11 && u > 0.16 && u < 0.88;
+          const rim = u > 0.86 || Math.abs(v) > 0.90;
+          const h = 304 + (vein ? 14 : 0) + u * 12 + rand(-2.5, 2.5);
+          const s = vein ? 86 : (rim ? 46 : 70 - u * 14);
+          const l = vein ? 36 : (rim ? 64 : 40 + u * 24 - Math.abs(v) * 6 + rand(-2, 2.5));
+          return [h, s, l, rim ? 2.5 : 2.25];
+        });
+      });
+      // Üst taç yaprak (dorsal sepal)
+      wing(Math.PI * 0.5, Z * 0.96, Z * 0.36, -Z * 0.11, 760, (u, v) => {
+        const vein = Math.abs(Math.sin(v * Math.PI * 3.0)) < 0.12 && u > 0.2 && u < 0.86;
+        const rim = u > 0.88 || Math.abs(v) > 0.9;
+        return [308 + u * 10 + (vein ? 12 : 0), vein ? 84 : (rim ? 44 : 68 - u * 12), vein ? 35 : (rim ? 64 : 38 + u * 24 - Math.abs(v) * 5), rim ? 2.45 : 2.25];
+      });
+      // 2 alt yan çanak yaprak (lateral sepals)
+      [-Math.PI * 0.34, -Math.PI * 0.66].forEach(ang => {
+        wing(ang, Z * 0.88, Z * 0.32, -Z * 0.15, 680, (u, v) => {
+          const rim = u > 0.88 || Math.abs(v) > 0.9;
+          return [302 + u * 12, rim ? 48 : 74 - u * 10, rim ? 60 : 35 + u * 22 - Math.abs(v) * 5, rim ? 2.4 : 2.25];
+        });
+      });
+      // Derin kadife dudak (labellum) — yakut-bordo + altın benekli boğaz
+      for (let i = 0; i < 640; i++) {
+        const u = R(), v = R() * 2 - 1;
+        const px = v * Z * 0.27 * Math.sin(Math.PI * Math.pow(u, 0.68));
+        const py = -Z * (0.04 + u * 0.45);
+        const pz = Z * (0.14 + 0.19 * Math.sin(Math.PI * u) - Math.abs(v) * 0.08);
+        const gold = u < 0.44 && Math.abs(v) < 0.48 && R() < 0.52;
+        const edge = Math.abs(v) > 0.86 || u > 0.9;
+        q(px, py, pz, gold ? 44 : 332 + rand(-4, 6), gold ? 96 : 90, gold ? 56 : (edge ? 48 : 28 + u * 20), gold ? 2.5 : 2.25, d0 + 0.18 + u * 0.12);
+      }
+      // Altın-inci merkez sütun
+      for (let i = 0; i < 155; i++) {
+        const a = R() * TAU, r = Math.sqrt(R()) * Z * 0.11;
+        q(Math.cos(a) * r, Math.sin(a) * r, Z * 0.19 + R() * 7, 46, 90, 66 + rand(-4, 6), 2.4, d0 + 0.15);
+      }
+    },
+
+    /* 5. MAVİ SÜSEN (İRİS) — Tekli, derin safir-mor sarkık taçlar ve altın sakallı merkez */
+    iris(q, Z, d0) {
+      // 3 aşağı sarkan geniş kadife taç yaprak (falls)
+      for (let p = 0; p < 3; p++) {
+        const a = p * (TAU / 3) - Math.PI * 0.5;
+        curvedPetal(q, {
+          a,
+          rb: Z * 0.08,
+          th: 0.72,
+          k: 1.55,
+          L: Z * 1.18,
+          w: Z * 0.48,
+          sa: 0.04, sb: 0.94, wp: 0.62, tp: 0.16,
+          rf: 2.8,
+          cup: 0.18,
+          n: 760,
+          d: d0 + 0.06,
+          col: (u, v) => {
+            const vein = Math.abs(Math.sin(v * Math.PI * 4.5)) < 0.12 && u < 0.65;
+            const rim = u > 0.85 || Math.abs(v) > 0.88;
+            const h = 232 + (1 - u) * 18 + (vein ? 18 : 0) + rand(-2.5, 2.5);
+            const s = rim ? 54 : (vein ? 82 : 84 + u * 8);
+            const l = rim ? 64 : (vein ? 56 : 24 + (1 - u) * 20 + Math.abs(v) * 4);
+            return [h, s, l, rim ? 2.55 : 2.25];
+          }
+        });
+        // Her sarkık yaprağın boğazındaki parlak altın sakal (beard)
+        const ca = Math.cos(a), sa = Math.sin(a);
+        for (let i = 0; i < 210; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = Z * (0.14 + u * 0.46);
+          const lat = v * Z * 0.075 * (1 - u * 0.35);
+          const zz = Z * (0.14 + 0.08 * Math.sin(Math.PI * u) - u * 0.12) + R() * 6;
+          q(ca * r - sa * lat, sa * r + ca * lat, zz, 44 + u * 8, 98, 54 + (1 - u) * 16 + rand(-3, 5), 2.55, d0 + 0.14 + u * 0.12);
+        }
+      }
+      // 3 dikey kıvrılan ipek üst taç yaprak (standards)
+      for (let p = 0; p < 3; p++) {
+        const a = p * (TAU / 3) - Math.PI * 0.5 + TAU / 6;
+        curvedPetal(q, {
+          a,
+          rb: Z * 0.06,
+          th: 0.18,
+          k: -0.92,
+          L: Z * 0.96,
+          w: Z * 0.42,
+          sa: 0.06, sb: 0.90, wp: 0.58, tp: 0.24,
+          rf: 2.0,
+          cup: 0.28,
+          n: 640,
+          d: d0 + 0.12,
+          col: (u, v) => {
+            const rim = u > 0.86 || Math.abs(v) > 0.88;
+            const h = 224 + u * 16 + rand(-3, 3);
+            const s = rim ? 48 : 82 - u * 10;
+            const l = rim ? 66 : 34 + u * 22 + Math.abs(v) * 4;
+            return [h, s, l, rim ? 2.5 : 2.25];
+          }
+        });
+      }
+      // Altın-safir iç çekirdek ışıltısı
+      for (let i = 0; i < 160; i++) {
+        const a = R() * TAU, rr = Math.sqrt(R()) * Z * 0.13;
+        q(Math.cos(a) * rr, Math.sin(a) * rr, Z * 0.16 + R() * 8, 48 + rand(-4, 6), 92, 62 + rand(-4, 10), 2.35, d0 + 0.1);
+      }
+    },
+
+    /* 6. KIRMIZI ZAMBAK (LILY) — Yıldız taç yapraklar + sarı-yeşil boğaz + parlak polenler */
+    lily(q, Z, d0) {
+      for (let p = 0; p < 6; p++) {
+        const out = p >= 3;
+        const a = p * (TAU / 6) + (out ? 0.02 : -0.02);
+        const len = Z * (out ? 1.18 : 1.08);
+        for (let i = 0; i < 820; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = u * len * (1 - 0.14 * u * u);
+          const hw = Z * (out ? 0.27 : 0.23) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.75) * (1 - u * u * 0.38);
+          const lat = v * hw;
+          const curl = -Z * 0.34 * Math.pow(u, 2.4) + Z * 0.28 * Math.sin(Math.PI * u * 0.75);
+          const edgeWave = Math.sin(u * 14) * Math.abs(v) * Z * 0.028;
+          const throat = u < 0.28 ? (1 - u / 0.28) : 0;
+          const midrib = Math.abs(v) < 0.08 && u < 0.65;
+          const spot = u > 0.2 && u < 0.65 && Math.abs(v) < 0.6 && R() < 0.04;
+          const h = throat > 0.35 ? 64 + rand(-6, 8) : (midrib ? 48 : 344 + rand(-6, 10));
+          const s = spot ? 90 : (throat > 0.35 ? 78 : 92 - Math.abs(v) * 14);
+          const l = spot ? 20 : (throat > 0.35 ? 58 + throat * 18 : (midrib ? 72 : 40 + Math.abs(v) * 26 + u * 16));
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, curl + edgeWave, h, s, l, 2.25, d0 + u * 0.28);
+        }
+      }
+      // Uzun zarif polenler (stamen)
+      for (let i = 0; i < 6; i++) {
+        const a = i * (TAU / 6) + 0.52;
+        const len = Z * 0.78;
+        for (let j = 0; j < 110; j++) {
+          const u = j / 110;
+          const r = u * len * 0.55;
+          const zz = Z * (0.06 + u * 0.72);
+          q(Math.cos(a) * r, Math.sin(a) * r, zz, 50, 55, 86, 2.0, d0 + 0.2);
+        }
+        const tx = Math.cos(a) * len * 0.55, ty = Math.sin(a) * len * 0.55, tz = Z * 0.78;
+        for (let j = 0; j < 75; j++) {
+          const u = R() * 2 - 1;
+          q(tx - Math.sin(a) * u * 7 + rand(-1.5, 1.5), ty + Math.cos(a) * u * 7 + rand(-1.5, 1.5), tz + rand(-2, 2), 40, 100, 58, 2.9, d0 + 0.32);
+        }
+      }
+    },
+
+    /* 7. PEMBE LOTUS — İnci-beyaz tabanlı, gül-pembe uçlu kutsal lotus */
+    pinklotus(q, Z, d0) {
+      const rings = [
+        [10, 0.07, 1.06, 0.62, 1.08, 0.42, 0.00],
+        [9,  0.06, 0.76, 0.72, 0.94, 0.37, 0.34],
+        [8,  0.05, 0.48, 0.68, 0.76, 0.31, 0.18],
+        [6,  0.04, 0.22, 0.50, 0.54, 0.24, 0.44]
+      ];
+      rings.forEach(([cnt, rb, th, k, Lm, Wm, off], ly) => {
+        for (let p = 0; p < cnt; p++) {
+          curvedPetal(q, {
+            a: (p / cnt) * TAU + off,
+            rb: Z * rb, th, k,
+            L: Z * Lm, w: Z * Wm,
+            sa: 0.02, sb: 0.96, wp: 0.64, tp: 0.46,
+            cup: 0.25,
+            n: 360,
+            d: d0 + ly * 0.07,
+            col: (u, v) => {
+              const tip = u > 0.62 ? (u - 0.62) / 0.38 : 0;
+              const edge = Math.abs(v) > 0.86;
+              const h = 334 + (1 - u) * 14 - ly * 2;
+              const s = 18 + u * 62 + tip * 14 - (edge ? 10 : 0);
+              const l = 74 - u * 16 - ly * 2 + (edge ? 6 : 0) - Math.abs(v) * 4;
+              return [h, s, l, tip > 0.45 ? 2.55 : 2.25];
+            }
+          });
+        }
+      });
+      // Altın polen çanağı (tohumluk)
+      for (let i = 0; i < 320; i++) {
+        const a = R() * TAU, r = Math.sqrt(R()) * Z * 0.16;
+        q(Math.cos(a) * r, Math.sin(a) * r, Z * 0.14 + Math.sqrt(Math.max(0, 1 - (r / (Z * 0.16)) ** 2)) * Z * 0.06, 46 + rand(-4, 6), 94, 52 + rand(-4, 10), 2.35, d0);
+      }
+      // Altın erkek organ halkası
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * TAU;
+        for (let k = 0; k < 7; k++) {
+          const t = k / 6;
+          const r = Z * (0.16 + t * 0.09);
+          q(Math.cos(a) * r, Math.sin(a) * r, Z * (0.09 + t * 0.13), 44 + t * 6, 98, 56 + t * 14, t > 0.8 ? 2.8 : 1.9, d0 + 0.08 + t * 0.08);
+        }
+      }
+    },
+
+    /* 8. PAPATYA — Kubbeli altın merkez + çift halkalı bembeyaz taç yapraklar */
+    daisy(q, Z, d0) {
+      for (let i = 0; i < 1100; i++) {
+        const t = i / 1100;
+        const a = i * GOLDEN;
+        const r = Math.sqrt(t) * Z * 0.28;
+        const zz = Z * 0.16 * Math.sqrt(Math.max(0, 1 - t));
+        q(Math.cos(a) * r, Math.sin(a) * r, zz, 44 + t * 8, 100, 46 + (1 - t) * 14 + rand(-3, 5), 2.3, d0 + t * 0.12);
+      }
+      for (let L = 0; L < 2; L++) {
+        const np = 18;
+        for (let p = 0; p < np; p++) {
+          const a = (p / np) * TAU + L * 0.17;
+          for (let i = 0; i < 145; i++) {
+            const u = R(), v = R() * 2 - 1;
+            const r = Z * (0.24 + 0.82 * u) * (L ? 0.92 : 1);
+            const hw = Z * 0.092 * Math.pow(Math.sin(Math.PI * (0.04 + 0.92 * u)), 0.55);
+            const lat = v * hw;
+            const zz = Z * 0.14 * Math.sin(Math.PI * 0.88 * u) - L * Z * 0.045;
+            const h = u < 0.22 ? 42 : 38 + u * 12;
+            const s = u < 0.22 ? 62 : 18 - u * 10;
+            const l = u < 0.22 ? 66 : 74 + u * 10 - Math.abs(v) * 8 - L * 6;
+            q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, h, s, l, 2.15, d0 + 0.1 + u * 0.24);
+          }
+        }
+      }
+    },
+
+    /* 9. NİLÜFER (LOTUS) — 2. referans videodaki gibi ışıldayan mavi-mor katmanlı lotus */
+    lotus(q, Z, d0) {
+      const rings = [
+        [10, 0.06, 0.98, 0.72, 1.05, 0.38, 0.00],
+        [9,  0.05, 0.68, 0.78, 0.90, 0.34, 0.35],
+        [8,  0.04, 0.42, 0.72, 0.72, 0.28, 0.18],
+        [7,  0.03, 0.18, 0.52, 0.52, 0.22, 0.42]
+      ];
+      rings.forEach(([cnt, rb, th, k, Lm, Wm, off], ly) => {
+        for (let p = 0; p < cnt; p++) {
+          curvedPetal(q, {
+            a: (p / cnt) * TAU + off,
+            rb: Z * rb, th, k,
+            L: Z * Lm, w: Z * Wm,
+            sa: 0.02, sb: 0.96, wp: 0.68, tp: 0.48,
+            cup: 0.24,
+            n: 360,
+            d: d0 + ly * 0.07,
+            col: (u, v) => {
+              const tip = u > 0.72 ? (u - 0.72) / 0.28 : 0;
+              const h = 232 + ly * 12 + u * 30;
+              const s = 88 - tip * 22;
+              const l = 32 + ly * 7 + u * 22 + tip * 6 + (Math.abs(v) > 0.85 ? 4 : 0);
+              return [h, s, l, tip > 0.4 ? 2.6 : 2.2];
+            }
+          });
+        }
+      });
+      // Işıltılı altın-mavi merkez
+      for (let i = 0; i < 420; i++) {
+        const a = R() * TAU, r = Math.sqrt(R()) * Z * 0.19;
+        q(Math.cos(a) * r, Math.sin(a) * r, Z * 0.08 + R() * 8, 48 + rand(-8, 12), 95, 62 + rand(-4, 14), 2.3, d0);
+      }
+    },
+
+    /* 10. ŞAKAYIK (PEONY) — Net çanak katmanlı, altın merkezli kadife şakayık */
+    peony(q, Z, d0) {
+      // Dış koruyucu ipek yaprak halkaları (geniş, zarif, net ayrışan siluet)
+      const rings = [
+        [8,  0.22, 1.18, 0.42, 0.92, 0.62, 0.00, 336, 70, 30],
+        [9,  0.18, 0.90, 0.68, 0.80, 0.56, 0.35, 334, 78, 28],
+        [10, 0.14, 0.60, 0.85, 0.64, 0.48, 0.16, 331, 84, 24],
+        [9,  0.10, 0.34, 0.78, 0.46, 0.38, 0.42, 328, 88, 21]
+      ];
+      rings.forEach(([cnt, rb, th, k, Lm, Wm, off, hBase, sBase, lBase], ly) => {
+        for (let p = 0; p < cnt; p++) {
+          curvedPetal(q, {
+            a: (p / cnt) * TAU + off + rand(-0.04, 0.04),
+            rb: Z * rb, th, k,
+            L: Z * Lm, w: Z * Wm,
+            sa: 0.06, sb: 0.90, wp: 0.44, tp: 0.14,
+            rf: 2.2 + ly * 0.4,
+            cup: 0.28,
+            n: 215 + (3 - ly) * 45,
+            d: d0 + ly * 0.07,
+            col: (u, v) => {
+              const rim = u > 0.80 ? (u - 0.80) / 0.20 : 0;
+              const h = hBase + u * 8 + rand(-2.5, 2.5);
+              const s = sBase - u * 16 - rim * 28;
+              const l = lBase + u * 26 + rim * 16 + Math.abs(v) * 4;
+              return [h, s, l, rim > 0.4 ? 2.55 : 2.2];
+            }
+          });
+        }
+      });
+      // Görünür altın erkek organ tacı (koyu kırmızı merkezde net parlama)
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * TAU;
+        for (let k = 0; k < 6; k++) {
+          const t = k / 5;
+          const r = Z * (0.05 + t * 0.16);
+          q(Math.cos(a) * r, Math.sin(a) * r, Z * (0.08 + t * 0.14), 44 + t * 6, 98, 52 + t * 18, t > 0.78 ? 2.85 : 1.95, d0 + 0.06 + t * 0.08);
+        }
+      }
+      for (let i = 0; i < 220; i++) {
+        const a = R() * TAU, r = Math.sqrt(R()) * Z * 0.10;
+        q(Math.cos(a) * r, Math.sin(a) * r, Z * 0.10 + R() * 5, 42, 96, 56 + rand(-4, 8), 2.35, d0);
+      }
+    },
+
+    /* 11. KİRAZ ÇİÇEĞİ (SAKURA) — Çentikli pembe 5 taç yaprak, kızıl-krem merkez */
+    sakura(q, Z, d0) {
+      for (let p = 0; p < 5; p++) {
+        const a = p * (TAU / 5);
+        for (let i = 0; i < 310; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const notch = u > 0.78 ? Math.abs(v) * 0.14 : 0;
+          const r = Z * (0.14 + u * 0.94 - notch);
+          const hw = Z * 0.34 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.56)), 0.62);
+          const lat = v * hw;
+          const zz = Z * 0.16 * Math.sin(Math.PI * u) - v * v * Z * 0.05;
+          const h = 340 + (1 - u) * 8 + rand(-3, 3);
+          const s = 74 - u * 44;
+          const l = 48 + u * 28 - Math.abs(v) * 4;
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, h, s, l, u > 0.85 ? 2.4 : 2.18, d0 + u * 0.2);
+        }
+      }
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * TAU + rand(-0.08, 0.08);
+        for (let k = 0; k < 6; k++) {
+          const t = k / 5;
+          q(Math.cos(a) * Z * (0.06 + t * 0.26), Math.sin(a) * Z * (0.06 + t * 0.26), Z * (0.06 + t * 0.18), t > 0.8 ? 46 : 344, 90, t > 0.8 ? 64 : 46 + t * 14, t > 0.8 ? 2.6 : 1.85, d0 + 0.12 + t * 0.1);
+        }
+      }
+    },
+
+    /* 12. BEYAZ KAMELYA — Kusursuz geometrik spiral katmanlı inci-beyaz kamelya */
+    camellia(q, Z, d0) {
+      const layers = 30;
+      for (let i = 0; i < layers; i++) {
+        const t = i / (layers - 1);
+        curvedPetal(q, {
+          a: i * GOLDEN,
+          rb: Z * (0.04 + 0.34 * Math.pow(t, 1.05)),
+          th: 0.10 + 1.15 * t,
+          k: -0.45 + 1.48 * t,
+          L: Z * (0.38 + 0.62 * Math.pow(t, 0.72)),
+          w: Z * (0.34 + 0.42 * t),
+          sa: 0.06, sb: 0.88, wp: 0.48, tp: 0.16,
+          rf: 0.4,
+          cup: 0.24,
+          n: 170 + Math.floor(t * 170),
+          d: d0 + t * 0.26,
+          col: (u, v) => {
+            const rim = u > 0.84 ? (u - 0.84) / 0.16 : 0;
+            const h = 342 + rand(-4, 4);
+            const s = 18 - t * 6 + (1 - u) * 10 - rim * 8;
+            const l = 58 + t * 12 + u * 16 + rim * 8 - Math.abs(v) * 4;
+            return [h, s, l, rim > 0.4 ? 2.45 : 2.2];
+          }
+        });
+      }
+      for (let i = 0; i < 180; i++) {
+        const a = R() * TAU, rr = Math.sqrt(R()) * Z * 0.11;
+        q(Math.cos(a) * rr, Math.sin(a) * rr, Z * 0.10 + R() * 5, 46, 94, 58 + rand(-4, 8), 2.3, d0);
+      }
+    },
+
+    /* 13. TURUNCU HİBİSKUS — 5 geniş dalgalı mercan-turuncu yaprak ve uzun altın taç */
+    hibiscus(q, Z, d0) {
+      for (let p = 0; p < 5; p++) {
+        const a = p * (TAU / 5);
+        for (let i = 0; i < 720; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = Z * (0.10 + u * 1.02);
+          const hw = Z * 0.56 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.56)), 0.52);
+          const lat = v * hw;
+          const ruffle = Math.sin(v * Math.PI * 3.0) * u * u * Z * 0.08;
+          const zz = Z * 0.18 * Math.sin(Math.PI * 0.82 * u) + ruffle;
+          const throat = u < 0.28;
+          const h = throat ? 350 : 14 + u * 18 + rand(-3, 3);
+          const s = throat ? 94 : 92 - u * 8;
+          const l = throat ? 22 + u * 26 : 38 + u * 22 - Math.abs(v) * 4;
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, h, s, l, u > 0.9 ? 2.45 : 2.22, d0 + u * 0.24);
+        }
+      }
+      // Uzun öne fırlayan stamen sütunu
+      for (let i = 0; i < 160; i++) {
+        const t = i / 160;
+        const ang = R() * TAU;
+        const rad = Z * (0.045 * (1 - t * 0.45) + (t > 0.65 ? Math.sin(t * 24) * 0.04 : 0));
+        q(Math.cos(ang) * rad, Math.sin(ang) * rad, Z * (0.06 + t * 0.82), t > 0.65 ? 46 : 352, 96, t > 0.65 ? 60 : 34 + t * 18, t > 0.68 ? 2.55 : 2.1, d0 + 0.16 + t * 0.16);
+      }
+    },
+
+    /* 14. KARDELEN — Aşağı sarkan kar beyazı çan yapraklar ve zümrüt yeşil uçlu iç kalp */
+    snowdrop(q, Z, d0) {
+      for (let p = 0; p < 3; p++) {
+        const a = p * (TAU / 3);
+        curvedPetal(q, {
+          a,
+          rb: Z * 0.06,
+          th: 0.42,
+          k: 1.75,
+          L: Z * 1.12,
+          w: Z * 0.34,
+          sa: 0.04, sb: 0.94, wp: 0.62, tp: 0.22,
+          cup: 0.24,
+          n: 440,
+          d: d0 + 0.06,
+          col: (u, v) => [160, 10, 68 + u * 16 - Math.abs(v) * 6, 2.22]
+        });
+      }
+      for (let p = 0; p < 3; p++) {
+        const a = p * (TAU / 3) + TAU / 6;
+        curvedPetal(q, {
+          a,
+          rb: Z * 0.04,
+          th: 0.22,
+          k: 1.38,
+          L: Z * 0.56,
+          w: Z * 0.22,
+          sa: 0.04, sb: 0.92, wp: 0.55, tp: 0.18,
+          cup: 0.28,
+          n: 240,
+          d: d0 + 0.12,
+          col: (u) => u > 0.68 ? [142, 78, 44, 2.35] : [150, 12, 70 + u * 10, 2.15]
+        });
+      }
+    },
+
+    /* 15. MANOLYA — İpeksi krem-pembe kadeh yapraklı başrol manolya */
+    magnolia(q, Z, d0) {
+      const rings = [
+        [6, 0.08, 0.72, -0.35, 1.18, 0.54, 0.00],
+        [6, 0.06, 0.38, -0.62, 0.98, 0.48, 0.52]
+      ];
+      rings.forEach(([cnt, rb, th, k, Lm, Wm, off], ly) => {
+        for (let p = 0; p < cnt; p++) {
+          curvedPetal(q, {
+            a: (p / cnt) * TAU + off,
+            rb: Z * rb, th, k,
+            L: Z * Lm, w: Z * Wm,
+            sa: 0.04, sb: 0.94, wp: 0.56, tp: 0.22,
+            cup: 0.30,
+            n: 480,
+            d: d0 + ly * 0.08,
+            col: (u, v) => {
+              const h = 328 + u * 16 + rand(-2, 2);
+              const s = 66 - u * 48;
+              const l = 38 + u * 38 - Math.abs(v) * 4;
+              return [h, s, l, u > 0.85 ? 2.45 : 2.22];
+            }
+          });
+        }
+      });
+      for (let i = 0; i < 160; i++) {
+        const a = R() * TAU, rr = Math.sqrt(R()) * Z * 0.14;
+        q(Math.cos(a) * rr, Math.sin(a) * rr, Z * 0.12 + R() * 14, 42, 88, 56 + rand(-4, 8), 2.35, d0 + 0.05);
+      }
+    },
+
+    /* 16. YILDIZ YASEMİN — Parlak krem-beyaz 5 köşeli yıldız çiçekler */
+    jasmine(q, Z, d0) {
+      for (let p = 0; p < 5; p++) {
+        const a = p * (TAU / 5);
+        for (let i = 0; i < 240; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = Z * (0.14 + u * 0.96);
+          const hw = Z * 0.19 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.55)), 0.72) * (1 - u * 0.28);
+          const lat = v * hw;
+          const zz = Z * 0.12 * Math.sin(Math.PI * 0.9 * u) - v * v * Z * 0.04;
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, 46 + rand(-3, 3), 24 - u * 14, 62 + u * 22 - Math.abs(v) * 6, 2.2, d0 + u * 0.18);
+        }
+      }
+      for (let i = 0; i < 85; i++) {
+        const a = R() * TAU, rr = Math.sqrt(R()) * Z * 0.15;
+        q(Math.cos(a) * rr, Math.sin(a) * rr, Z * 0.10 + R() * 4, 48, 92, 60, 2.3, d0);
+      }
+    },
+
+    /* 17. GELİNCİK — İnce kağıt dokulu al-kırmızı yapraklar ve kadife siyah merkez */
+    poppy(q, Z, d0) {
+      for (let p = 0; p < 4; p++) {
+        const a = p * (TAU / 4) + (p % 2) * 0.12;
+        for (let i = 0; i < 640; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = Z * (0.12 + u * 0.98);
+          const hw = Z * 0.62 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.52)), 0.48);
+          const lat = v * hw;
+          const ruffle = Math.sin(v * Math.PI * 4) * u * u * Z * 0.06;
+          const zz = Z * 0.22 * Math.sin(Math.PI * 0.85 * u) + ruffle + (p % 2) * Z * 0.04;
+          const dark = u < 0.28 && Math.abs(v) < 0.68;
+          const h = dark ? 352 : 4 + u * 6 + rand(-2, 2);
+          const s = dark ? 40 : 94;
+          const l = dark ? 10 + u * 16 : 36 + u * 18 - Math.abs(v) * 4;
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, h, s, l, 2.22, d0 + u * 0.22);
+        }
+      }
+      for (let i = 0; i < 190; i++) {
+        const a = R() * TAU, rr = Z * (0.10 + R() * 0.08);
+        q(Math.cos(a) * rr, Math.sin(a) * rr, Z * 0.12 + R() * 6, 46, 86, 48, 2.35, d0 + 0.08);
+      }
+    },
+
+    /* 18. DALYA — Geometrik Fibonacci halkalarında kıvrılmış mücevher tonlu taçlar */
+    dahlia(q, Z, d0) {
+      const petals = 72;
+      for (let i = 0; i < petals; i++) {
+        const t = i / (petals - 1);
+        const a = i * GOLDEN;
+        const th = 0.08 + 1.32 * Math.pow(t, 0.86);
+        const L = Z * (0.28 + 0.78 * Math.pow(t, 0.68));
+        const W = Z * (0.14 + 0.12 * t);
+        const rb = Z * (0.04 + 0.22 * t);
+        curvedPetal(q, {
+          a, rb, th, k: 0.42 + 0.45 * t,
+          L, w: W,
+          sa: 0.04, sb: 0.94, wp: 0.72, tp: 0.36,
+          cup: 0.32,
+          n: 115,
+          d: d0 + t * 0.28,
+          col: (u) => {
+            const h = 324 + t * 24 + u * 12;
+            const s = 88 - u * 10;
+            const l = 22 + t * 18 + u * 24;
+            return [h, s, l, u > 0.82 ? 2.45 : 2.15];
+          }
+        });
+      }
+    },
+
+    /* 19. ANEMON — Asil mor-eflatun taç yapraklar ve derin gece mavisi çekirdek */
+    anemone(q, Z, d0) {
+      for (let p = 0; p < 8; p++) {
+        const a = p * (TAU / 8);
+        for (let i = 0; i < 360; i++) {
+          const u = R(), v = R() * 2 - 1;
+          const r = Z * (0.18 + u * 0.88);
+          const hw = Z * 0.36 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.54)), 0.52);
+          const lat = v * hw;
+          const zz = Z * 0.22 * Math.sin(Math.PI * 0.84 * u) + (p % 2) * Z * 0.04;
+          const h = 264 + u * 12 + rand(-3, 3);
+          const s = 82 - u * 14;
+          const l = 34 + u * 22 - Math.abs(v) * 4;
+          q(Math.cos(a) * r - Math.sin(a) * lat, Math.sin(a) * r + Math.cos(a) * lat, zz, h, s, l, 2.22, d0 + u * 0.2);
+        }
+      }
+      // Kadife gece-mavisi çekirdek + inci mavi polen halkası
+      for (let i = 0; i < 360; i++) {
+        const a = R() * TAU, rr = Math.sqrt(R()) * Z * 0.24;
+        const ring = rr > Z * 0.16;
+        q(Math.cos(a) * rr, Math.sin(a) * rr, Z * 0.14 + Math.sqrt(Math.max(0, 1 - (rr / (Z * 0.24)) ** 2)) * Z * 0.08, ring ? 220 : 245, ring ? 38 : 60, ring ? 76 : 16, ring ? 2.45 : 2.15, d0 + 0.08);
+      }
+    },
+
+    /* 20. MİMOZA — Altın sarısı pofuduk ponpon çiçek kümeleri */
+    mimosa(q, Z, d0) {
+      const puffs = 15;
+      for (let m = 0; m < puffs; m++) {
+        const ring = m === 0 ? 0 : (m <= 5 ? 0.48 : 0.94);
+        const ang = m * GOLDEN + rand(-0.2, 0.2);
+        const cx = Math.cos(ang) * Z * ring;
+        const cy = Math.sin(ang) * Z * ring;
+        const cz = (1 - ring * 0.48) * Z * 0.28 + rand(-8, 8);
+        const rad = Z * rand(0.19, 0.25);
+        for (let i = 0; i < 190; i++) {
+          const u = R() * 2 - 1, ph = R() * TAU;
+          const sr = rad * (0.45 + 0.55 * R());
+          const sq = Math.sqrt(1 - u * u);
+          q(cx + Math.cos(ph) * sq * sr, cy + Math.sin(ph) * sq * sr, cz + u * sr, 46 + rand(-4, 6), 98, 52 + rand(-6, 18), 2.35, d0 + m * 0.02);
+        }
+      }
+    }
+  };
+
+  /* ===== Damarlı 3B Yaprak ===== */
+  function buildLeaf(origin, dir, len, widRatio, droop, delay) {
+    SEED = origin;
+    let pp = norm(cross(dir, [0, 1, 0]));
+    if (Math.abs(dir[1]) > 0.94) pp = [1, 0, 0];
+    const nn = cross(pp, dir);
+    const pos = (s, v) => {
+      const w = Math.pow(Math.sin(Math.PI * Math.pow(Math.max(s, 0.001), 0.78)), 0.78) * (1 - s * 0.18) * widRatio * len * v;
+      const fold = Math.abs(v) * 0.09 * len * widRatio * Math.min(1, s * 3);
+      return [
+        origin[0] + dir[0] * s * len + pp[0] * w + nn[0] * fold,
+        origin[1] + dir[1] * s * len + pp[1] * w + nn[1] * fold - droop * s * s * len * 0.38,
+        origin[2] + dir[2] * s * len + pp[2] * w + nn[2] * fold
+      ];
+    };
+    for (let i = 0; i < 560; i++) {
+      const s = R(), v = R() * 2 - 1;
+      const p = pos(s, v);
+      emit(p[0], p[1], p[2], 116 - s * 14, 48, 22 + s * 12 + Math.abs(v) * 10 + rand(-2, 4), 2.15, delay + s * 0.28, 0, 0.025);
+    }
+    // Orta damar ve yan damarlar
+    for (let j = 0; j < 44; j++) {
+      const p = pos(j / 43, 0);
+      emit(p[0], p[1], p[2], 96, 40, 56, 2.0, delay, 0, 0.02);
+    }
+    for (let sd = -1; sd <= 1; sd += 2) {
+      for (let k = 0; k < 7; k++) {
+        const s0 = 0.14 + k * 0.11;
+        for (let j = 0; j < 14; j++) {
+          const t = j / 13;
+          const p = pos(s0 + 0.18 * t, sd * t);
+          emit(p[0], p[1], p[2], 96, 38, 52, 1.9, delay + s0 * 0.26, 0, 0.01);
+        }
+      }
+    }
+  }
+
+  /* ===== Buket Yerleşim Şablonları (Dolgun Çoklu Demetler) ===== */
+  const POS = {
+    1: [[0, 62, 0]],
+    2: [[-54, 68, 16], [56, 52, -16]],
+    3: [[0, 96, 10], [-72, 48, 30], [74, 44, -22]],
+    5: [[0, 108, 0], [-58, 76, 24], [60, 72, -16], [-108, 34, -20], [110, 30, 26]],
+    9: [
+      [0, 118, 0],
+      [-32, 106, 16], [34, 104, -14],
+      [-64, 88, -10], [66, 86, 18],
+      [-94, 66, 22], [96, 62, -20],
+      [-48, 74, 34], [50, 70, 30]
+    ]
+  };
+
+  const SCENES = [
+    { type: 'rose',        heads: [88], leafW: 0.25, leafLen: 102 },
+    { type: 'sunflower',   heads: [62, 55, 52], faceTuana: true },
+    { type: 'forgetmenot', heads: [44, 40, 38, 36, 36], leafW: 0.22, leafLen: 88 },
+    { type: 'orchid',      heads: [84], noSpin: true, leafW: 0.26, leafLen: 104 },
+    { type: 'iris',        heads: [86], noSpin: true, leafW: 0.14, leafLen: 120 },
+    { type: 'lily',        heads: [60, 52, 50] },
+    { type: 'pinklotus',   heads: [84], ringStyle: true, leafLen: 102 },
+    { type: 'daisy',       heads: [43, 40, 39, 36, 36] },
+    { type: 'lotus',       heads: [82], ringStyle: true, leafLen: 96 },
+    { type: 'peony',       heads: [60, 52, 48] },
+    { type: 'sakura',      heads: [46, 42, 40, 38, 36], leafW: 0.18, leafLen: 86 },
+    { type: 'camellia',    heads: [84], leafW: 0.25, leafLen: 100 },
+    { type: 'hibiscus',    heads: [88], leafW: 0.24, leafLen: 96 },
+    { type: 'snowdrop',    heads: [46, 42, 40], profile: true, leafW: 0.12, leafLen: 112 },
+    { type: 'magnolia',    heads: [86], noSpin: true, leafW: 0.24, leafLen: 98 },
+    { type: 'jasmine',     heads: [42, 38, 36, 36, 34], leafW: 0.20, leafLen: 88 },
+    { type: 'poppy',       heads: [58, 52, 48], leafW: 0.16, leafLen: 94 },
+    { type: 'dahlia',      heads: [86], leafW: 0.22, leafLen: 96 },
+    { type: 'anemone',     heads: [58, 52, 48], leafW: 0.20, leafLen: 92 },
+    { type: 'mimosa',      heads: [44, 40, 38, 36, 34], leafW: 0.14, leafLen: 98 }
+  ];
+
+  function buildScene(fi) {
+    solid = [];
+    glow = [];
+    const sc = SCENES[fi];
+    const n = sc.heads.length;
+    const pts = POS[n];
+    const hue = FLOWERS[fi].hue;
+
+    sc.heads.forEach((Z, i) => {
+      const top = pts[i];
+      const base = [top[0] * 0.11, -168, top[2] * 0.11];
+      const bend = (i % 2 ? 1 : -1) * (n > 1 ? 24 : 14);
+      const ctrl = [(base[0] + top[0]) * 0.5 + bend, (base[1] + top[1]) * 0.5, (base[2] + top[2]) * 0.5 + bend * 0.55];
+
+      const Q = t => {
+        const u = 1 - t;
+        return [
+          u * u * base[0] + 2 * u * t * ctrl[0] + t * t * top[0],
+          u * u * base[1] + 2 * u * t * ctrl[1] + t * t * top[1],
+          u * u * base[2] + 2 * u * t * ctrl[2] + t * t * top[2]
+        ];
+      };
+      const Tg = t => norm([
+        2 * (1 - t) * (ctrl[0] - base[0]) + 2 * t * (top[0] - ctrl[0]),
+        2 * (1 - t) * (ctrl[1] - base[1]) + 2 * t * (top[1] - ctrl[1]),
+        2 * (1 - t) * (ctrl[2] - base[2]) + 2 * t * (top[2] - ctrl[2])
+      ]);
+
+      // 3B silindirik sap
+      const stemPts = n >= 9 ? 540 : 950;
+      for (let j = 0; j < stemPts; j++) {
+        const t = R();
+        const p = Q(t), tg = Tg(t);
+        const n1 = norm(cross(tg, [0, 0, 1]));
+        const n2 = cross(tg, n1);
+        const w = R() * TAU;
+        const rad = (n >= 9 ? 1.85 : 2.35) * (1 - 0.25 * t);
+        const cs = Math.cos(w), sn = Math.sin(w);
+        SEED = base;
+        emit(
+          p[0] + (n1[0] * cs + n2[0] * sn) * rad,
+          p[1] + (n1[1] * cs + n2[1] * sn) * rad,
+          p[2] + (n1[2] * cs + n2[2] * sn) * rad,
+          112 + rand(-6, 8), 44, 22 + t * 14 + cs * 6 + rand(-3, 5),
+          2.2, 0.04 + t * 0.34, 0, 0.02
+        );
+      }
+
+      // Yapraklar
+      const leafSlots = n >= 9 ? [[0.28, 0]] : [[0.28, 0], [0.52, 1]];
+      leafSlots.forEach(([t, flip]) => {
+        const p = Q(t), tg = Tg(t);
+        const psi = i * 2.15 + flip * 3.14 + 0.9;
+        const dir = norm([tg[0] * 0.45 + Math.cos(psi) * 0.92, tg[1] * 0.48 + 0.14, tg[2] * 0.45 + Math.sin(psi) * 0.92]);
+        buildLeaf(p, dir, (sc.leafLen || 84) * (i === 0 ? 1 : 0.86), sc.leafW || 0.22, 0.58, 0.14 + t * 0.36);
+      });
+
+      // Çiçek başı
+      const tg = Tg(1);
+      const ez = sc.faceTuana
+        ? norm([tg[0] * 0.18 + 0.56, tg[1] * 0.18 + 0.42, tg[2] * 0.18 + 0.72])
+        : (sc.profile ? tg : norm([tg[0] * 0.42, tg[1] * 0.32 + 0.16, tg[2] * 0.42 + 0.88]));
+      const F = makeFrame(ez, sc.noSpin ? 0 : R() * TAU);
+      SEED = [top[0], top[1] - 18, top[2]];
+
+      const toWorld = (x, y, z) => [
+        top[0] + F[0][0] * x + F[1][0] * y + F[2][0] * z,
+        top[1] + F[0][1] * x + F[1][1] * y + F[2][1] * z,
+        top[2] + F[0][2] * x + F[1][2] * y + F[2][2] * z
+      ];
+
+      BUILD_FLOWER[sc.type](
+        (x, y, z, h, s, l, sz, d) => {
+          const w = toWorld(x, y, z);
+          emit(w[0], w[1], w[2], h, s, l, sz || 2.2, d, 0, 0.04);
+        },
+        Z,
+        0.3 + i * 0.06,
+        sc.variants ? sc.variants[i] : i
+      );
+    });
+
+    // Ayçiçeği sahnesinde sağ üstteki TUANA güneşine süzülen ince altın ışık zerrecikleri
+    if (sc.faceTuana) {
+      SEED = [0, 30, 0];
+      for (let i = 0; i < 65; i++) {
+        const u = R();
+        emit(
+          18 + u * 165 + rand(-22, 22),
+          35 + u * 165 + rand(-20, 20),
+          rand(-40, 40),
+          46 + rand(-6, 8), 96, 68 + u * 14,
+          rand(1.6, 3.2), 0.35 + u * 0.9, 3, 0
+        );
+      }
+    }
+
+    // İnce yörünge halkaları (özellikle nilüfer ve tüm sahnelerde hafif derinlik)
+    const ringCount = sc.ringStyle ? 4 : 2;
+    for (let g = 0; g < ringCount; g++) {
+      const ex = norm([rand(-1, 1), rand(-0.6, 0.6), rand(-1, 1)]);
+      const ey = norm(cross(ex, [rand(-1, 1), rand(-1, 1), rand(0.2, 1)]));
+      const rad = sc.ringStyle ? 158 : 186;
+      const ptsPerRing = sc.ringStyle ? 420 : 210;
+      SEED = [0, 0, 0];
+      for (let i = 0; i < ptsPerRing; i++) {
+        const a = R() * TAU;
+        const ca = Math.cos(a) * rad, sa = Math.sin(a) * rad;
+        emit(
+          ex[0] * ca + ey[0] * sa,
+          ex[1] * ca + ey[1] * sa,
+          ex[2] * ca + ey[2] * sa,
+          hue, 48, 68, sc.ringStyle ? 1.55 : 1.25, 0.35 + R() * 0.35, 1, 0
+        );
+      }
+    }
+
+    // Sakin ortam ışık zerrecikleri
+    for (let i = 0; i < 190; i++) {
+      SEED = [rand(-185, 185), rand(-185, 200), rand(-130, 130)];
+      emit(SEED[0], SEED[1], SEED[2], hue, 40, 72, rand(1.2, 1.85), R() * 0.3, 3, 0);
+    }
+
+    const stride = 13;
+    const nSolid = solid.length / stride;
+    const nGlow = glow.length / stride;
+    const packed = new Float32Array(solid.length + glow.length);
+    packed.set(solid, 0);
+    packed.set(glow, solid.length);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, packed, gl.STATIC_DRAW);
+
+    return { buf, nSolid, nGlow, t0: performance.now(), die: 0 };
+  }
+
+  /* ===== Müzik: GitHub'a muzik.mp3 yüklendiğinde otomatik çalar (sessiz yedek yok) ===== */
+  function startMusic() {
+    const audioEl = document.getElementById('bgMusic');
+    if (!audioEl) return;
+    audioEl.volume = 0.55;
+    audioEl.play().catch(() => {});
+  }
+
+  /* ===== Sıralı 20 Adımlı Döngü (10 Çiçek x 2 Söz, Geri / İleri) ===== */
+  const TOTAL_STEPS = FLOWERS.reduce((acc, f) => acc + f.poems.length, 0);
+  let currentStep = -1, started = false, busy = false;
+
+  const activeScenes = [];
+  const poemEl = document.getElementById('poem');
+  const pnEl = document.getElementById('pn');
+  const ptEl = document.getElementById('pt');
+  const hintEl = document.getElementById('hint');
+  const tuanaEl = document.getElementById('tuana');
+  const nextWrap = document.getElementById('nextWrap');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counterEl = document.getElementById('counter');
+  let poemTimer = 0;
+
+  function showStep(idx) {
+    if (busy) return;
+    busy = true;
+    currentStep = ((idx % TOTAL_STEPS) + TOTAL_STEPS) % TOTAL_STEPS;
+    const fi = currentStep % FLOWERS.length;
+    const pi = Math.floor(currentStep / FLOWERS.length) % FLOWERS[fi].poems.length;
+    const shownNumber = currentStep + 1;
+    const fl = FLOWERS[fi];
+    const now = performance.now();
+
+    activeScenes.forEach(s => { if (!s.die) s.die = now; });
+    activeScenes.push(buildScene(fi));
+
+    // TUANA güneş yazısı sadece ayçiçeğinde görünür
+    tuanaEl.classList.toggle('show', fl.id === 'sunflower');
+
+    // Sayaç ve Geri/İleri düğmeleri
+    counterEl.textContent = shownNumber + ' / ' + TOTAL_STEPS;
+    prevBtn.disabled = (currentStep === 0);
+    nextBtn.textContent = (shownNumber === TOTAL_STEPS) ? 'Baştan ↺' : 'İleri →';
+
+    poemEl.classList.remove('show');
+    clearTimeout(poemTimer);
+    poemTimer = setTimeout(() => {
+      poemEl.style.setProperty('--accent', fl.accent);
+      poemEl.style.setProperty('--glow', fl.glow);
+      pnEl.textContent = fl.name;
+      ptEl.textContent = fl.poems[pi];
+      poemEl.classList.add('show');
+    }, 620);
+
+    setTimeout(() => { busy = false; }, 1050);
+  }
+  function showNext() { showStep(currentStep + 1); }
+  function showPrev() { if (currentStep > 0) showStep(currentStep - 1); }
+
+  prevBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (started) showPrev();
+  });
+  nextBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (started) showNext();
+  });
+  window.addEventListener('keydown', e => {
+    if (!started) return;
+    if (e.key === 'ArrowRight') showNext();
+    if (e.key === 'ArrowLeft') showPrev();
+  });
+
+  /* ===== Sürükleyerek 3B İnceleme (Ekrana tıklayınca geçmez, yalnızca Geç düğmesi ilerletir) ===== */
+  let dragYaw = 0, dragPitch = 0, dragging = false, startX = 0, startY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    if (!started) return;
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    dragYaw += dx * 0.008;
+    dragPitch = clamp(dragPitch + dy * 0.004, -0.35, 0.35);
+    startX = e.clientX; startY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => {
+    dragging = false;
+  });
+
+  /* ===== Ana Çizim Döngüsü ===== */
+  function render(now) {
+    const t = now * 0.001;
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+
+    const idleYaw = Math.sin(t * 0.34) * 0.52;
+    const offsetY = W < 640 ? 28 : 16;
+
+    gl.uniform2f(U.uRes, W, H);
+    gl.uniform1f(U.uScale, SCALE);
+    gl.uniform1f(U.uDpr, DPR);
+    gl.uniform1f(U.uTime, t);
+    gl.uniform1f(U.uYaw, idleYaw + dragYaw);
+    gl.uniform1f(U.uPitch, dragPitch);
+    gl.uniform1f(U.uOffsetY, offsetY);
+
+    for (let i = activeScenes.length - 1; i >= 0; i--) {
+      const s = activeScenes[i];
+      const age = (now - s.t0) * 0.001;
+      const out = s.die ? clamp((now - s.die) / 980, 0, 1) : 0;
+      if (out >= 1) {
+        gl.deleteBuffer(s.buf);
+        activeScenes.splice(i, 1);
+        continue;
+      }
+
+      gl.uniform1f(U.uGrow, age / 2.9);
+      gl.uniform1f(U.uOut, out);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, s.buf);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 52, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 52, 12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 52, 24);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 52, 36);
+
+      // Pass 1: Derinlikli ana noktalar
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.POINTS, 0, s.nSolid);
+
+      // Pass 2: Yumuşak ışıltı halesi (additive bloom)
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArrays(gl.POINTS, s.nSolid, s.nGlow);
+    }
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+
+  /* ===== Giriş Ekranı ===== */
+  const intro = document.getElementById('intro');
+  function begin() {
+    if (started) return;
+    started = true;
+    intro.classList.add('gone');
+    setTimeout(() => intro.remove(), 1250);
+    startMusic();
+    nextWrap.classList.add('on');
+    showNext();
+    setTimeout(() => hintEl.classList.add('show'), 3200);
+    setTimeout(() => hintEl.classList.remove('show'), 8600);
+  }
+  intro.addEventListener('click', begin);
+  intro.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); begin(); }
+  });
+})();
+</script>
+</body>
+</html>
